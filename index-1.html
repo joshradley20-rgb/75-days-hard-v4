@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>75 Hard</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #222222;
+    --accent: #c8f135;
+    --accent-dim: #8aaa1f;
+    --text: #f0f0f0;
+    --muted: #555;
+    --danger: #ff3b3b;
+    --fail: #1a0000;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Subtle noise texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .title-block {}
+
+  .title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    line-height: 1;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .day-counter {
+    text-align: right;
+  }
+
+  .day-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .day-label {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin-bottom: 24px;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  .progress-pct {
+    color: var(--accent-dim);
+  }
+
+  /* Date strip */
+  .date-strip {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Tasks */
+  .tasks-label {
+    font-size: 9px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .task {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .task::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--border);
+    transition: background 0.2s;
+  }
+
+  .task.done {
+    border-color: #1e2a0a;
+    background: #0d1206;
+  }
+
+  .task.done::before {
+    background: var(--accent);
+  }
+
+  .task:active {
+    transform: scale(0.98);
+  }
+
+  .checkbox {
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--muted);
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 13px;
+  }
+
+  .task.done .checkbox {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  .task-info {
+    flex: 1;
+  }
+
+  .task-name {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    color: var(--text);
+    transition: color 0.2s;
+    line-height: 1.2;
+  }
+
+  .task.done .task-name {
+    color: var(--accent-dim);
+  }
+
+  .task-detail {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .task-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+
+  /* All done state */
+  .all-done-banner {
+    display: none;
+    background: var(--accent);
+    color: #000;
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+    margin-bottom: 20px;
+    animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .all-done-banner.visible {
+    display: block;
+  }
+
+  .all-done-banner .big {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+  }
+
+  .all-done-banner .small {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-top: 2px;
+    opacity: 0.7;
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  /* Day grid */
+  .grid-label {
+    font-size: 9px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .day-grid {
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    gap: 4px;
+    margin-bottom: 28px;
+  }
+
+  .day-dot {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--border);
+    transition: background 0.3s;
+    cursor: default;
+  }
+
+  .day-dot.complete {
+    background: var(--accent);
+  }
+
+  .day-dot.today {
+    background: var(--muted);
+    outline: 1.5px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .day-dot.today.complete {
+    background: var(--accent);
+    outline-color: #fff;
+  }
+
+  .day-dot.failed {
+    background: var(--danger);
+    opacity: 0.5;
+  }
+
+  /* Bottom buttons */
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .btn {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn:active { transform: scale(0.97); }
+
+  .btn.primary {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn.danger {
+    border-color: #330000;
+    color: #ff3b3b44;
+  }
+
+  .btn.danger:active {
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  /* Confirm modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.visible {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px 24px;
+    max-width: 320px;
+    width: 100%;
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--danger);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .modal-body {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  .modal-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .modal-btn {
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .modal-btn.cancel {
+    border-color: var(--border);
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .modal-btn.confirm {
+    border-color: var(--danger);
+    background: #1a0000;
+    color: var(--danger);
+  }
+
+  /* Start date section */
+  .start-section {
+    margin-bottom: 24px;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .start-label {
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .start-date-display {
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  /* End date */
+  .end-info {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  .streak-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .stat-key {
+    font-size: 8px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  /* Camera button on photo task */
+  .camera-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 7px 12px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .camera-btn:active { opacity: 0.7; }
+
+  /* Photo gallery */
+  .gallery-label {
+    font-size: 9px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    margin-top: 8px;
+  }
+
+  .photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+
+  .photo-thumb {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    position: relative;
+    cursor: pointer;
+  }
+
+  .photo-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .photo-thumb .photo-day-label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0,0,0,0.6);
+    font-size: 8px;
+    letter-spacing: 1px;
+    color: var(--accent);
+    text-align: center;
+    padding: 3px 0;
+  }
+
+  .photo-thumb .delete-photo {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    background: rgba(0,0,0,0.7);
+    border: none;
+    color: var(--danger);
+    font-size: 12px;
+    border-radius: 3px;
+    padding: 1px 5px;
+    cursor: pointer;
+    display: none;
+  }
+
+  .photo-thumb:hover .delete-photo,
+  .photo-thumb:active .delete-photo {
+    display: block;
+  }
+
+  .no-photos {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 24px;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+  }
+  .lightbox.visible { display: flex; }
+  .lightbox img {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: 6px;
+    object-fit: contain;
+  }
+  .lightbox-label {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .lightbox-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 18px;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <div class="title-block">
+      <div class="title">75<br>HARD</div>
+      <div class="subtitle">MTB Edition — Josh</div>
+    </div>
+    <div class="day-counter">
+      <div class="day-num" id="dayNum">—</div>
+      <div class="day-label">of 75</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-labels">
+      <span>APR 7</span>
+      <span class="progress-pct" id="progressPct">0%</span>
+      <span>JUN 20</span>
+    </div>
+  </div>
+
+  <div class="date-strip" id="dateStrip">Loading...</div>
+
+  <div class="streak-row">
+    <div class="stat-box">
+      <div class="stat-val" id="statDone">0</div>
+      <div class="stat-key">Days Done</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statLeft">75</div>
+      <div class="stat-key">Remaining</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="statStreak">0</div>
+      <div class="stat-key">Streak</div>
+    </div>
+  </div>
+
+  <div class="all-done-banner" id="allDoneBanner">
+    <div class="big">🔥 DAY COMPLETE</div>
+    <div class="small">Lock in. See you tomorrow.</div>
+  </div>
+
+  <div class="tasks-label">Today's Tasks</div>
+
+  <div class="task-list" id="taskList"></div>
+
+  <div class="gallery-label">Progress Photos</div>
+  <div id="photoGallery"></div>
+
+  <div class="grid-label">75 Days</div>
+  <div class="day-grid" id="dayGrid"></div>
+
+  <div class="btn-row">
+    <button class="btn primary" onclick="advanceDay()">Next Day →</button>
+    <button class="btn danger" onclick="showReset()">Reset All</button>
+  </div>
+
+  <div class="end-info" id="endInfo"></div>
+
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightboxImg" src="" alt="">
+  <div class="lightbox-label" id="lightboxLabel"></div>
+</div>
+
+<!-- Hidden file input for camera -->
+<input type="file" id="cameraInput" accept="image/*" capture="user" style="display:none" onchange="handlePhoto(event)">
+
+<!-- Reset Modal -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <div class="modal-title">YOU SURE?</div>
+    <div class="modal-body">This resets everything back to Day 1. All progress gone. That's the rule — but make sure it's intentional.</div>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="hideReset()">Cancel</button>
+      <button class="modal-btn confirm" onclick="confirmReset()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const TASKS = [
+    { id: 'workout1', name: 'MTB Workout', detail: 'Gym, ride, or trail session', icon: '🚵' },
+    { id: 'outdoor',  name: 'Outdoor Session', detail: 'Rain or shine, no excuses', icon: '🌿' },
+    { id: 'school',   name: 'All School Work', detail: 'NCEA done before sleep', icon: '📚' },
+    { id: 'reading',  name: '10 Pages Read', detail: 'Real book, not a screen', icon: '📖' },
+    { id: 'food',     name: 'No Junk Food', detail: 'Clean fuel only today', icon: '🥗' },
+    { id: 'water',    name: '2.5L Water', detail: 'Track it all day', icon: '💧' },
+    { id: 'photo',    name: 'Progress Photo', detail: 'Same time, same spot', icon: '📷' },
+    { id: 'nofap',    name: 'No Fap', detail: 'Discipline = performance', icon: '🧠' },
+  ];
+
+  const START_DATE = new Date('2025-04-07'); // April 7
+  // Use stored start or default
+  function getStartDate() {
+    return new Date('2025-04-07');
+  }
+
+  function getState() {
+    try {
+      return JSON.parse(localStorage.getItem('75hard_v2') || 'null') || {
+        currentDay: 1,
+        completedDays: [],
+        dayChecks: {}
+      };
+    } catch(e) { return { currentDay: 1, completedDays: [], dayChecks: {} }; }
+  }
+
+  function saveState(s) {
+    localStorage.setItem('75hard_v2', JSON.stringify(s));
+  }
+
+  function getTodayKey() {
+    const s = getState();
+    return 'day_' + s.currentDay;
+  }
+
+  function getTodayChecks() {
+    const s = getState();
+    return s.dayChecks[getTodayKey()] || {};
+  }
+
+  function toggleTask(id) {
+    const s = getState();
+    const key = getTodayKey();
+    if (!s.dayChecks[key]) s.dayChecks[key] = {};
+    s.dayChecks[key][id] = !s.dayChecks[key][id];
+    saveState(s);
+    render();
+  }
+
+  function openCamera() {
+    document.getElementById('cameraInput').click();
+  }
+
+  function handlePhoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const s = getState();
+      if (!s.photos) s.photos = {};
+      s.photos['day_' + s.currentDay] = {
+        data: e.target.result,
+        day: s.currentDay
+      };
+      saveState(s);
+      // Auto-check the photo task
+      const key = getTodayKey();
+      if (!s.dayChecks[key]) s.dayChecks[key] = {};
+      s.dayChecks[key]['photo'] = true;
+      saveState(s);
+      render();
+    };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  }
+
+  function deletePhoto(dayKey) {
+    if (!confirm('Delete this photo?')) return;
+    const s = getState();
+    if (s.photos) delete s.photos[dayKey];
+    saveState(s);
+    render();
+  }
+
+  function openLightbox(src, day) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightboxLabel').textContent = 'Day ' + day;
+    document.getElementById('lightbox').classList.add('visible');
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('visible');
+  }
+
+  function renderGallery() {
+    const s = getState();
+    const photos = s.photos || {};
+    const keys = Object.keys(photos).sort((a, b) => {
+      return parseInt(a.replace('day_','')) - parseInt(b.replace('day_',''));
+    });
+    const container = document.getElementById('photoGallery');
+    if (keys.length === 0) {
+      container.innerHTML = '<div class="no-photos">No photos yet — take your first one today 📷</div>';
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'photo-grid';
+    keys.forEach(key => {
+      const p = photos[key];
+      const thumb = document.createElement('div');
+      thumb.className = 'photo-thumb';
+      thumb.innerHTML = `
+        <img src="${p.data}" onclick="openLightbox('${p.data}', ${p.day})">
+        <div class="photo-day-label">DAY ${p.day}</div>
+        <button class="delete-photo" onclick="event.stopPropagation(); deletePhoto('${key}')">✕</button>
+      `;
+      grid.appendChild(thumb);
+    });
+    container.innerHTML = '';
+    container.appendChild(grid);
+  }
+
+  function advanceDay() {
+    const s = getState();
+    const checks = s.dayChecks[getTodayKey()] || {};
+    const allDone = TASKS.every(t => checks[t.id]);
+
+    if (!allDone) {
+      const remaining = TASKS.filter(t => !checks[t.id]).length;
+      if (!confirm(`You still have ${remaining} task${remaining > 1 ? 's' : ''} left. Move to next day anyway?\n\nNote: Incomplete days don't count.`)) return;
+    } else {
+      // Mark as completed
+      if (!s.completedDays.includes(s.currentDay)) {
+        s.completedDays.push(s.currentDay);
+      }
+    }
+
+    if (s.currentDay < 75) {
+      s.currentDay++;
+      saveState(s);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      alert('🏆 YOU FINISHED 75 HARD. GOAT BEHAVIOUR.');
+    }
+  }
+
+  function showReset() {
+    document.getElementById('resetModal').classList.add('visible');
+  }
+
+  function hideReset() {
+    document.getElementById('resetModal').classList.remove('visible');
+  }
+
+  function confirmReset() {
+    localStorage.removeItem('75hard_v2');
+    hideReset();
+    render();
+  }
+
+  function getDayDate(dayNum) {
+    const d = new Date(getStartDate());
+    d.setDate(d.getDate() + dayNum - 1);
+    return d;
+  }
+
+  function formatDate(d) {
+    return d.toLocaleDateString('en-NZ', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
+  function calcStreak(s) {
+    let streak = 0;
+    for (let i = s.currentDay - 1; i >= 1; i--) {
+      if (s.completedDays.includes(i)) streak++;
+      else break;
+    }
+    return streak;
+  }
+
+  function render() {
+    const s = getState();
+    const checks = getTodayChecks();
+    const allDone = TASKS.every(t => checks[t.id]);
+    const completedCount = s.completedDays.length;
+    const pct = Math.round((completedCount / 75) * 100);
+
+    // Header
+    document.getElementById('dayNum').textContent = s.currentDay;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '%';
+
+    // Date
+    const dayDate = getDayDate(s.currentDay);
+    document.getElementById('dateStrip').textContent = formatDate(dayDate).toUpperCase();
+
+    // Stats
+    document.getElementById('statDone').textContent = completedCount;
+    document.getElementById('statLeft').textContent = 75 - completedCount;
+    document.getElementById('statStreak').textContent = calcStreak(s);
+
+    // All done banner
+    document.getElementById('allDoneBanner').classList.toggle('visible', allDone);
+
+    // Tasks
+    const list = document.getElementById('taskList');
+    list.innerHTML = '';
+    TASKS.forEach(task => {
+      const done = !!checks[task.id];
+      const el = document.createElement('div');
+      el.className = 'task' + (done ? ' done' : '');
+      if (task.id !== 'photo') el.onclick = () => toggleTask(task.id);
+      const cameraBtn = task.id === 'photo'
+        ? `<button class="camera-btn" onclick="openCamera()">📷 Take Photo</button>`
+        : '';
+      el.innerHTML = `
+        <div class="checkbox" ${task.id !== 'photo' ? '' : 'style="cursor:default"'}>${done ? '✓' : ''}</div>
+        <div class="task-info">
+          <div class="task-name">${task.name}</div>
+          <div class="task-detail">${task.detail}</div>
+          ${cameraBtn}
+        </div>
+        <div class="task-icon">${task.icon}</div>
+      `;
+      list.appendChild(el);
+    });
+
+    renderGallery();
+
+    // Day grid
+    const grid = document.getElementById('dayGrid');
+    grid.innerHTML = '';
+    for (let i = 1; i <= 75; i++) {
+      const dot = document.createElement('div');
+      let cls = 'day-dot';
+      if (i === s.currentDay) cls += ' today';
+      if (s.completedDays.includes(i)) cls += ' complete';
+      dot.className = cls;
+      dot.title = 'Day ' + i;
+      grid.appendChild(dot);
+    }
+
+    // End info
+    const endDate = getDayDate(75);
+    document.getElementById('endInfo').textContent = 'ENDS ' + formatDate(endDate).toUpperCase();
+  }
+
+  render();
+</script>
+</body>
+</html>
